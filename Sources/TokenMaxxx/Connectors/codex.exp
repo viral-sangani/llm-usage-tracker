@@ -1,0 +1,19 @@
+#!/usr/bin/expect -f
+set timeout 12
+set cli [lindex $argv 0]
+log_user 1
+spawn -noecho $cli app-server --listen stdio://
+after 300
+send -- "{\"id\":1,\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"TokenGauge\",\"version\":\"0.4.1\"},\"capabilities\":{\"experimentalApi\":true}}}\r"
+expect {
+    -re {"id":1,"result":} {}
+    timeout { exit 2 }
+}
+send -- "{\"method\":\"initialized\"}\r"
+send -- "{\"id\":2,\"method\":\"account/rateLimits/read\",\"params\":null}\r"
+expect {
+    -re {"id":2,"result":} { after 500 }
+    timeout { exit 3 }
+}
+send -- "\004"
+expect eof
